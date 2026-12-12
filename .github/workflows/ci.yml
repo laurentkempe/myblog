@@ -1,0 +1,51 @@
+name: CI
+
+# Builds the whole site on every pull request so that a change that breaks the
+# rendering of a page (Astro upgrade, MDX syntax, component change) fails here
+# instead of in the deployment on main.
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: # Run it by hand on a branch, e.g. a PR opened by a workflow with GITHUB_TOKEN.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm # Version comes from the packageManager field of package.json
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.4 # Keep in sync with deploy.yml
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Check generated site
+        run: |
+          set -euo pipefail
+          for file in index.html 404.html blog/index.html atom.xml sitemap-index.xml; do
+            if [ ! -s "dist/$file" ]; then
+              echo "::error::dist/$file is missing or empty"
+              exit 1
+            fi
+          done
+          echo "Generated $(find dist -name '*.html' | wc -l) HTML pages"
