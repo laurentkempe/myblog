@@ -13,7 +13,7 @@
     "publish-draft": "node publish-draft.js"
   },
   "dependencies": {
-    "@astro-community/astro-embed-bluesky": "^0.2.3",
+    "@astro-community/astro-embed-bluesky": "^0.2.4",
     "@astro-community/astro-embed-twitter": "^0.5.11",
     "@astro-community/astro-embed-youtube": "^0.5.10",
     "@astrojs/markdown-remark": "^7.4.0",
